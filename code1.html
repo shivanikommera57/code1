@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Task Manager</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            margin: 0;
+        }
+
+        .container {
+            width: 380px;
+            margin: 50px auto;
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            transition: 0.3s;
+        }
+
+        .container:hover {
+            transform: translateY(-5px);
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        h3 {
+            margin-bottom: 8px;
+            color: #555;
+            font-size: 16px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin: 6px 0;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input:focus, select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102,126,234,0.5);
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            margin-top: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+            transform: scale(1.02);
+        }
+
+        .task-box {
+            margin-top: 20px;
+        }
+
+        ul {
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            background: #f9f9f9;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: 0.3s;
+            border-left: 5px solid #667eea;
+        }
+
+        li:hover {
+            background: #eef1ff;
+        }
+
+        .completed {
+            text-decoration: line-through;
+            color: #28a745;
+            border-left: 5px solid #28a745;
+            background: #eafaf1;
+        }
+
+        .admin-btn {
+            background: #28a745;
+            padding: 5px 10px;
+            font-size: 12px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .admin-btn:hover {
+            background: #218838;
+        }
+
+        .section {
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Task Manager</h2>
+
+    <div class="section">
+        <h3>Signup</h3>
+        <input id="name" placeholder="Name">
+        <input id="email" placeholder="Email">
+        <input id="password" placeholder="Password">
+        <select id="role">
+            <option value="member">Member</option>
+            <option value="admin">Admin</option>
+        </select>
+        <button onclick="signup()">Signup</button>
+    </div>
+
+    <div class="section">
+        <h3>Login</h3>
+        <input id="loginEmail" placeholder="Email">
+        <input id="loginPassword" placeholder="Password">
+        <button onclick="login()">Login</button>
+    </div>
+
+    <div class="section">
+        <h3>Create Task</h3>
+        <input id="taskTitle" placeholder="Task Title">
+        <button onclick="addTask()">Add Task</button>
+    </div>
+
+    <div class="task-box">
+        <h3>Tasks</h3>
+        <ul id="taskList"></ul>
+    </div>
+
+</div>
+
+<script>
+let currentUser = null;
+
+// Signup
+function signup() {
+    let users = JSON.parse(localStorage.getItem("users")) || [];
+
+    let user = {
+        name: name.value,
+        email: email.value,
+        password: password.value,
+        role: role.value
+    };
+
+    users.push(user);
+    localStorage.setItem("users", JSON.stringify(users));
+
+    alert("Signup successful");
+}
+
+// Login
+function login() {
+    let users = JSON.parse(localStorage.getItem("users")) || [];
+
+    let user = users.find(u => 
+        u.email === loginEmail.value && u.password === loginPassword.value
+    );
+
+    if (user) {
+        currentUser = user;
+        alert("Login success: " + user.role);
+        loadTasks();
+    } else {
+        alert("Invalid login");
+    }
+}
+
+// Add Task
+function addTask() {
+    if (!currentUser) {
+        alert("Login first");
+        return;
+    }
+
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    let task = {
+        title: taskTitle.value,
+        status: "pending",
+        user: currentUser.email
+    };
+
+    tasks.push(task);
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+
+    loadTasks();
+    
+}
+
+// Load Tasks
+function loadTasks() {
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    taskList.innerHTML = "";
+
+    tasks.forEach((t, index) => {
+        let li = document.createElement("li");
+
+        if (t.status === "completed") {
+            li.classList.add("completed");
+        }
+
+        li.innerText = t.title;
+
+        // Admin button
+        if (currentUser && currentUser.role === "admin") {
+            let btn = document.createElement("button");
+            btn.innerText = "Done";
+            btn.className = "admin-btn";
+            btn.onclick = () => updateTask(index);
+            li.appendChild(btn);
+        }
+
+        taskList.appendChild(li);
+    });
+}
+
+// Update Task
+function updateTask(index) {
+    let tasks = JSON.parse(localStorage.getItem("tasks"));
+
+    tasks[index].status = "completed";
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+
+    loadTasks();
+}
+</script>
+
+</body>
+</html>
